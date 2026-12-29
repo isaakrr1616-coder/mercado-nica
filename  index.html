@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mercado Nica</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f3f5f7;color:#202938}
+header{background:#087d55;color:white;padding:20px}
+header h1{margin:0;font-size:27px}
+header p{margin:7px 0 0}
+nav{background:white;padding:14px;display:flex;gap:12px;flex-wrap:wrap}
+button{border:0;border-radius:8px;padding:12px 16px;background:#087d55;color:white;font-weight:bold}
+input,select,textarea{padding:13px;border:1px solid #ccc;border-radius:8px;width:100%;margin:7px 0}
+main{max-width:1000px;margin:auto;padding:18px}
+h2{color:#087d55}
+.search{background:white;padding:15px;border-radius:12px}
+.categories{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+.categories button{background:#e0eee8;color:#087d55}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.card{background:white;border-radius:12px;padding:15px;box-shadow:0 2px 8px #0001}
+.photo{height:125px;background:#e5eee9;border-radius:9px;display:grid;place-items:center;font-size:45px}
+.price{font-size:22px;color:#087d55;font-weight:bold}
+section{margin:25px 0}
+form{background:white;padding:18px;border-radius:12px}
+footer{text-align:center;padding:25px;background:#172b25;color:white}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>🇳🇮 Mercado Nica</h1>
+<p>Compra y vende en Nicaragua</p>
+</header>
+<nav>
+<button onclick="mostrar('inicio')">Inicio</button>
+<button onclick="mostrar('publicar')">Publicar producto</button>
+<button onclick="mostrar('admin')">Administración</button>
+</nav>
+
+<main>
+<div id="inicio">
+<div class="search">
+<h2>Encuentra lo que buscas</h2>
+<input id="buscar" placeholder="¿Qué producto buscas?" oninput="dibujar()">
+</div>
+<div class="categories">
+<button onclick="filtrar('Todos')">Todos</button>
+<button onclick="filtrar('Vehículos')">Vehículos</button>
+<button onclick="filtrar('Motos')">Motos</button>
+<button onclick="filtrar('Celulares')">Celulares</button>
+<button onclick="filtrar('Electrodomésticos')">Electrodomésticos</button>
+<button onclick="filtrar('Muebles')">Muebles</button>
+</div>
+<h2>Productos disponibles</h2>
+<div class="grid" id="productos"></div>
+</div>
+
+<div id="publicar" class="hidden">
+<h2>Publicar un producto</h2>
+<p>La publicación es gratuita. El administrador debe aprobarla antes de aparecer.</p>
+<form id="formulario">
+<input id="nombre" placeholder="Nombre del producto" required>
+<input id="precio" type="number" placeholder="Precio en córdobas (C$)" required>
+<select id="categoria">
+<option>Vehículos</option><option>Motos</option>
+<option>Celulares</option><option>Electrodomésticos</option>
+<option>Muebles</option><option>Otros</option>
+</select>
+<input id="vendedor" placeholder="Nombre del vendedor" required>
+<input id="telefono" placeholder="Teléfono de contacto" required>
+<textarea id="descripcion" placeholder="Descripción del producto"></textarea>
+<button type="submit">Enviar para aprobación</button>
+</form>
+</div>
+
+<div id="admin" class="hidden">
+<h2>Panel de administración</h2>
+<p>Demostración: las publicaciones esperan aprobación.</p>
+<div id="pendientes"></div>
+</div>
+</main>
+
+<footer>
+<strong>Mercado Nica</strong>
+<p>El mercado de Nicaragua, en un solo lugar.</p>
+</footer>
+
+<script>
+let productos=[
+{nombre:"Motocicleta usada",precio:35000,categoria:"Motos",estado:"aprobado"},
+{nombre:"Teléfono celular",precio:4500,categoria:"Celulares",estado:"aprobado"},
+{nombre:"Refrigeradora",precio:12000,categoria:"Electrodomésticos",estado:"aprobado"}
+];
+let categoriaActual="Todos";
+function guardar(){localStorage.setItem("mn_productos",JSON.stringify(productos))}
+function cargar(){
+let datos=localStorage.getItem("mn_productos");
+if(datos)productos=JSON.parse(datos);
+}
+function mostrar(id){
+["inicio","publicar","admin"].forEach(x=>document.getElementById(x).classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+dibujar();
+}
+function filtrar(c){categoriaActual=c;dibujar()}
+function dibujar(){
+let busqueda=document.getElementById("buscar").value.toLowerCase();
+let lista=productos.filter(p=>p.estado==="aprobado"&&
+(p.nombre.toLowerCase().includes(busqueda))&&
+(categoriaActual==="Todos"||p.categoria===categoriaActual));
+document.getElementById("productos").innerHTML=lista.map(p=>
+`<div class="card"><div class="photo">🛍️</div>
+<h3>${p.nombre}</h3><p>${p.categoria}</p>
+<div class="price">C$ ${Number(p.precio).toLocaleString("es-NI")}</div></div>`
+).join("")||"<p>No hay productos disponibles.</p>";
+let pendientes=productos.filter(p=>p.estado==="pendiente");
+document.getElementById("pendientes").innerHTML=pendientes.map(p=>
+`<div class="card"><h3>${p.nombre}</h3><p>C$ ${p.precio}</p>
+<p>${p.vendedor||""} - ${p.telefono||""}</p>
+<button onclick="aprobar('${p.id}')">Aprobar</button>
+<button onclick="rechazar('${p.id}')">Rechazar</button></div>`
+).join("")||"<p>No hay publicaciones pendientes.</p>";
+}
+document.getElementById("formulario").addEventListener("submit",e=>{
+e.preventDefault();
+productos.push({
+id:String(Date.now()),
+nombre:document.getElementById("nombre").value,
+precio:document.getElementById("precio").value,
+categoria:document.getElementById("categoria").value,
+vendedor:document.getElementById("vendedor").value,
+telefono:document.getElementById("telefono").value,
+estado:"pendiente"
+});
+guardar();e.target.reset();
+alert("Tu publicación fue enviada para aprobación.");
+mostrar("inicio");
+});
+function aprobar(id){
+productos=productos.map(p=>p.id===id?{...p,estado:"aprobado"}:p);
+guardar();dibujar();
+}
+function rechazar(id){
+productos=productos.filter(p=>p.id!==id);
+guardar();dibujar();
+}
+cargar();dibujar();
+</script>
+</body>
+</html>
